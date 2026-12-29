@@ -1,8 +1,8 @@
 # James Compiler
 
-Windows desktop app and CLI for building signed Android APKs from trusted source projects. James uses the Android SDK, NDK, Gradle and .NET Android toolchains. Five sample templates cover the supported toolchains.
+Windows desktop app and CLI for building signed Android APKs from trusted source projects. James uses the Android SDK, NDK, Gradle and .NET Android toolchains. James VM and sealed balances are included.
 
-[**Download Windows v1.0.0**](https://github.com/Skyh-23/James-Compiler/releases/download/v1.0.0/James-Compiler-1.0.0-Windows.zip) · [Offline source](https://github.com/Skyh-23/James-Compiler/releases/download/v1.0.0/James-Compiler-1.0.0-Source.zip) · [All releases](https://github.com/Skyh-23/James-Compiler/releases) · [Release notes](CHANGELOG.md)
+[**Download Windows v1.1.0**](https://github.com/Skyh-23/James-Compiler/releases/download/v1.1.0/James-Compiler-1.1.0-Windows.zip) · [Offline source](https://github.com/Skyh-23/James-Compiler/releases/download/v1.1.0/James-Compiler-1.1.0-Source.zip) · [All releases](https://github.com/Skyh-23/James-Compiler/releases) · [Release notes](CHANGELOG.md)
 
 ## Get started
 
@@ -20,6 +20,24 @@ $pin = (Get-Content -Raw '.\Example\Access hash.txt').Trim()
 ```
 
 The bundled fingerprint is for this demonstration. For an actual release, obtain the expected access hash from an independently trusted record.
+
+## Try a game rule
+
+Open **Game rules**, select **reward** and run the inputs **100, 1**. The VM returns **150**. With **100, 5**, it returns **175**.
+
+```text
+rule reward(coins, level) =
+    clamp(coins + (level >= 5 ? 75 : 50), 0, 999999);
+```
+
+![The James Compiler rule editor with the reward rule and its calculated result](VM%20Example/Game%20rules.png)
+
+```powershell
+.\james.cmd jms run '.\VM Example\Test.jms' reward 100 5
+.\james.cmd jms contents '.\VM Example\JamesVM.apk'
+```
+
+The [JMS guide](JMS.md) covers the format, the editor and the Android runtime. The [wallet project](VM%20Example/Wallet%20Project) includes editable sources.
 
 ## Supported inputs
 
@@ -46,7 +64,7 @@ The repository and the labeled source ZIP contain the compiler sources, template
 .\build.ps1 -Jdk $env:JAVA_HOME -Sdk $env:ANDROID_HOME -Offline -Test
 ```
 
-The build produces **build/James Compiler**. The repository also includes the matching prebuilt Windows files at the root. The original versioned packages and checksums are on the [releases page](https://github.com/Skyh-23/James-Compiler/releases/tag/v1.0.0).
+The build produces **build/James Compiler**. The repository also includes the matching prebuilt Windows files at the root. The original versioned packages and checksums are on the [releases page](https://github.com/Skyh-23/James-Compiler/releases/tag/v1.1.0).
 
 ## Documentation
 

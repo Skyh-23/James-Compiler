@@ -14,13 +14,19 @@ import javax.crypto.spec.GCMParameterSpec;
 public final class JamesState {
     private static final String ALIAS="io.james.runtime.save.v1";
     private JamesState(){}
-    private static synchronized SecretKey key(boolean create)throws GeneralSecurityException,IOException{
+    static SecretKey counterKey()throws GeneralSecurityException,IOException{
+        return fetch("io.james.runtime.balance.v1",true);
+    }
+    private static SecretKey key(boolean create)throws GeneralSecurityException,IOException{
+        return fetch(ALIAS,create);
+    }
+    private static synchronized SecretKey fetch(String alias,boolean create)throws GeneralSecurityException,IOException{
         KeyStore store=KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
-        if(store.containsAlias(ALIAS))return (SecretKey)store.getKey(ALIAS,null);
+        if(store.containsAlias(alias))return (SecretKey)store.getKey(alias,null);
         if(!create)throw new KeyStoreException("No save key for this installation");
         KeyGenerator generator=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore");
-        generator.init(new KeyGenParameterSpec.Builder(ALIAS,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+        generator.init(new KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
                 .setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setRandomizedEncryptionRequired(true).build());
         return generator.generateKey();

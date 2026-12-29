@@ -1,0 +1,5 @@
+APK contents only. Use verify with a trusted access hash for authentication.
+AndroidManifest.xml  /  2456 bytes
+assets/james/rules/Test.jms  /  209 bytes
+classes.dex  /  57444 bytes
+assets/james/integrity.jci  /  6948 bytes

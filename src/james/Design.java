@@ -164,6 +164,7 @@ final class Design {
                 case "tools" -> {d.drawRoundRect(5,5,14,14,3,3);d.drawRect(9,9,6,6);for(int a:new int[]{9,15}){d.drawLine(a,2,a,5);d.drawLine(a,19,a,22);d.drawLine(2,a,5,a);d.drawLine(19,a,22,a);}}
                 case "file" -> {path(d,5,2,15,2,20,7,20,22,5,22,5,2);path(d,14,2,14,8,20,8);path(d,9,13,16,13);path(d,9,17,14,17);}
                 case "check" -> path(d,4,12,10,18,20,6);
+                case "rules" -> {path(d,7,6,1.5,12,7,18);path(d,17,6,22.5,12,17,18);path(d,14,3,10,21);}
                 case "plus" -> {d.drawLine(4,12,20,12);d.drawLine(12,4,12,20);}
                 case "arrow" -> {d.drawLine(3,12,21,12);path(d,14,5,21,12,14,19);}
                 case "play" -> {Path2D.Double p=new Path2D.Double();p.moveTo(6,3);p.lineTo(21,12);p.lineTo(6,21);p.closePath();d.fill(p);}

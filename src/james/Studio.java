@@ -29,6 +29,7 @@ final class Studio extends JPanel {
     private final JCheckBox allAssets=toggle("Protect Java / Kotlin assets"),requireAssets=toggle("Require protected assets"),offline=toggle("Use cached dependencies only");
     private final CardLayout routes=new CardLayout();
     private final JPanel pages=blank(routes);
+    private final RuleStudio rules=new RuleStudio();
     private final List<JButton> nav=new ArrayList<>(),locked=new ArrayList<>();
     private final JLabel hint=small("Choose a folder or create a sample to begin.");
     private final JLabel resultTitle=title("Ready to build"),resultHint=small("Completed tasks and diagnostics appear here.");
@@ -43,8 +44,8 @@ final class Studio extends JPanel {
     private boolean busy;
     private int page;
     private long scan;
-    static final String[] NAV={"Build APK","Signing keys","Verify APK","Build log","Toolchains"};
-    static final String[] ICONS={"build","key","shield","terminal","tools"};
+    static final String[] NAV={"Build APK","Signing keys","Verify APK","Build log","Game rules","Toolchains"};
+    static final String[] ICONS={"build","key","shield","terminal","rules","tools"};
 
     static void launch(){
         SwingUtilities.invokeLater(()->{
@@ -56,6 +57,7 @@ final class Studio extends JPanel {
             frame.addWindowListener(new WindowAdapter(){
                 @Override public void windowClosing(WindowEvent event){
                     if(app.busy){app.notice("A task is running. Wait for it to finish or cancel the build in Build log.");return;}
+                    if(!app.rules.mayDiscard())return;
                     app.pass.setText("");app.lookupPass.setText("");frame.dispose();
                 }
             });
@@ -75,7 +77,9 @@ final class Studio extends JPanel {
         terminal.setLineWrap(true);terminal.setWrapStyleWord(false);terminal.setBorder(new EmptyBorder(12,12,12,12));terminal.setTabSize(2);
         doctorInfo.setEditable(false);doctorInfo.setOpaque(false);doctorInfo.setLineWrap(true);doctorInfo.setWrapStyleWord(true);
         doctorInfo.setForeground(SECOND);doctorInfo.setFont(mono(14));doctorInfo.setRows(9);
-        pages.add(buildPage(),"0");pages.add(keysPage(),"1");pages.add(verifyPage(),"2");pages.add(logPage(),"3");pages.add(toolsPage(),"4");
+        pages.add(buildPage(),"0");pages.add(keysPage(),"1");pages.add(verifyPage(),"2");pages.add(logPage(),"3");
+        pages.add(shell("Game rules","Compile and test a JMS module before building your APK.",rules.header,rules.body,rules.footer),"4");
+        pages.add(toolsPage(),"5");
         openFolder.setEnabled(false);cancel.setEnabled(false);
         inspectTimer.setRepeats(false);project.getDocument().addDocumentListener(changed(()->{scan++;inspectTimer.restart();}));
         sdk.getDocument().addDocumentListener(changed(this::updateSdk));
@@ -96,12 +100,13 @@ final class Studio extends JPanel {
         JPanel head=col(pad(logoRow,0,9),40,pad(caption("WORKSPACE"),0,11),12);
         JPanel list=blank(new GridBagLayout());
         GridBagConstraints c=new GridBagConstraints();c.gridx=0;c.weightx=1;c.fill=GridBagConstraints.HORIZONTAL;c.insets=new Insets(0,0,5,0);
-        for(int i=0;i<NAV.length;i++){
+        nav.addAll(Collections.nCopies(NAV.length,null));
+        for(int i:new int[]{0,4,1,2,3,5}){
             int index=i;
-            if(i==4){list.add(pad(line(),14,10),c);}
+            if(i==5){list.add(pad(line(),14,10),c);}
             JButton b=new JButton(NAV[i]);b.setHorizontalAlignment(SwingConstants.LEFT);b.setIconTextGap(12);b.setFont(font(14,true));height(b,43);
             b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));b.addActionListener(e->go(index));
-            nav.add(b);list.add(b,c);
+            nav.set(i,b);list.add(b,c);
         }
         bar.add(col(head,list),BorderLayout.NORTH);
         toolState.setFont(font(13,true));toolState.setIconTextGap(8);
@@ -116,7 +121,7 @@ final class Studio extends JPanel {
             b.putClientProperty("FlatLaf.style","arc: 13; margin: 6,12,6,12; borderWidth: 0; focusWidth: 1; background: "+hex(active?TINT:SIDE)+
                 "; foreground: "+hex(active?MINT:SECOND)+"; hoverBackground: "+(active?"#244639":"#192029")+"; pressedBackground: #23342e;");
         }
-        if(index==4&&!busy)doctor();
+        if(index==5&&!busy)doctor();
     }
     private JPanel shell(String heading,String sub,Component button,Component body,Component footer){
         JPanel root=blank(new BorderLayout(0,0));
@@ -235,7 +240,8 @@ final class Studio extends JPanel {
                 int count=files(candidate.managed(),"").size();
                 int regular=files(candidate.assets(),"").size();
                 if(candidate.allAssets)count+=regular;
-                return new String[]{candidate.describe(),count+" protected  /  "+(candidate.allAssets?0:regular)+" regular files",candidate.get("accessHash","")};
+                int rules=files(candidate.rules(),".jrule").size()+files(candidate.rules(),".jms").size();
+                return new String[]{candidate.describe()+(rules==0?"":"  /  "+rules+" JMS module"+(rules==1?"":"s")),count+" protected  /  "+(candidate.allAssets?0:regular)+" regular files",candidate.get("accessHash","")};
             }
             protected void done(){
                 if(token!=scan)return;
@@ -276,15 +282,19 @@ final class Studio extends JPanel {
     }
     private void newSample(){
         if(busy)return;
-        String[] options={"Java","Java + C and C++","Kotlin","Jetpack Compose","C# for .NET Android"};
+        String[] options={"James VM wallet (.jms)","Java","Java + C and C++","Kotlin","Jetpack Compose","C# for .NET Android"};
         JComboBox<String> choices=new JComboBox<>(options);height(choices,40);
         JPanel box=col(field("Sample project",choices),13,small("Creates source files in a new or empty folder."));box.setPreferredSize(new Dimension(380,84));
         if(JOptionPane.showConfirmDialog(this,box,"New sample",JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE)!=JOptionPane.OK_OPTION)return;
-        String kind=Blueprints.VALID.get(choices.getSelectedIndex());
+        String kind=choices.getSelectedIndex()==0?"jms":Blueprints.VALID.get(choices.getSelectedIndex()-1);
         Path root=saveAs("Create sample folder","James-"+kind,false);if(root==null)return;
         try{
             Blueprints.create(root,kind);
-            backend.setSelectedIndex(0);allAssets.setSelected(false);requireAssets.setSelected(true);
+            backend.setSelectedIndex(0);allAssets.setSelected(false);requireAssets.setSelected(!kind.equals("jms"));
+            if(kind.equals("jms")&&rules.mayDiscard()){
+                Path source=root.resolve("app/src/main/jamesRules/Test.jrule");
+                rules.loadText(source,RuleCompiler.readSource(source));
+            }
             contentKey.setText("");destination.setText("");project.setText(root.toString());go(0);
         }catch(Exception ex){notice(msg(ex));}
     }
@@ -349,6 +359,11 @@ final class Studio extends JPanel {
         if(busy)return;
         try{
             Path root=requiredPath(project,"Choose a project or start with New sample.");
+            if(rules.unsavedIn(new Project(root,selected(),allAssets.isSelected()))){
+                go(4);
+                notice("Save your edited rules before compiling this project. James builds from the files on disk.");
+                return;
+            }
             Path key=requiredPath(profile,"Select a signing key or create a new profile first.");
             String pin=access.getText().strip();
             if(pin.isBlank())throw error("Enter your access hash or choose Find hash.");
@@ -360,7 +375,7 @@ final class Studio extends JPanel {
             start("Compiling release",true,()->new Engine(request,runner).build(password),result->{
                 apk.setText(result.apk().toString());trusted.setText(result.accessHash());
                 lastResult=result.apk().getParent();openFolder.setEnabled(true);
-                resultTitle.setText("Release verified");resultHint.setText(result.details().packageName()+"   /   "+result.details().assets()+" protected assets");
+                resultTitle.setText("Release verified");resultHint.setText(result.details().packageName()+"   /   "+result.details().assets()+" protected assets   /   "+result.details().rules()+" JMS rules");
                 log("APK  "+result.apk());log("SHA-256  "+result.details().sha256());
             },()->Arrays.fill(password,'\0'));
         }catch(Exception ex){notice(msg(ex));}
@@ -373,6 +388,7 @@ final class Studio extends JPanel {
                 resultTitle.setText("APK verified");resultHint.setText(v.packageName()+"   /   "+v.entries()+" signed files");
                 log("Android v2 + v3 and ML-DSA-65 signatures passed.");
                 log("Checked "+v.entries()+" signed files, including "+v.assets()+" encrypted assets.");
+                log("JMS  /  "+v.modules()+" modules  /  "+v.rules()+" verified rules");
                 log("APK SHA-256  "+v.sha256());log("Android certificate  "+v.certificate());log("ML-DSA-65 public key  "+v.quantum());
                 lastResult=file.getParent();openFolder.setEnabled(true);
             },()->{});

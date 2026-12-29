@@ -4,11 +4,12 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
+import io.james.runtime.JmsProgram;
 import static james.Tools.*;
 
 public final class Main {
     private static final String HELP="""
-        James Compiler 1.0   |   Android release compiler
+        James Compiler 1.1   |   Android release compiler and game-rule VM
 
           james                                 Open the desktop application
           james doctor [--sdk SDK]              Check the compiler toolchain
@@ -20,8 +21,12 @@ public final class Main {
           james inspect PROJECT                 Inspect source layout and asset counts
           james build PROJECT --key KEY.p12 --access HASH [options]
           james verify RELEASE.apk --access HASH [--sdk SDK]
+          james jms compile SOURCE.jrule [OUTPUT.jms]
+          james jms info MODULE.jms
+          james jms run MODULE.jms RULE [INTEGER ...]
+          james jms contents RELEASE.apk          List Android and game-rule code entries
 
-        Templates     java, native, kotlin, compose, dotnet
+        Templates     jms, java, native, kotlin, compose, dotnet
         Build options --backend auto|sdk|gradle|dotnet  --sdk SDK  --out DIR  --offline
                       --all-assets  --require-assets  --content-key FILE  --alias ALIAS
         By default the build reads james.properties and writes a new james-out subfolder.
@@ -101,11 +106,53 @@ public final class Main {
             System.out.println("Back up the profile and store its password separately. Keep the access hash with your project.");
         }finally{Arrays.fill(pass,'\0');if(old!=null)Arrays.fill(old,'\0');}
     }
+    private void jms()throws Exception{
+        check(args.size()>=3 && options.isEmpty(),"Use james jms compile, info, run or contents. See james help.");
+        Path input=argument(2);
+        switch(args.get(1)){
+            case "compile" -> {
+                check((args.size()==3||args.size()==4)&&input.getFileName().toString().endsWith(".jrule"),"Use james jms compile SOURCE.jrule [OUTPUT.jms].");
+                Path output=args.size()==4?argument(3):input.resolveSibling(input.getFileName().toString().replaceFirst("\\.jrule$",".jms"));
+                check(output.toString().endsWith(".jms"),"Use the .jms extension for a game module.");
+                RuleCompiler.Result result=RuleCompiler.compile(RuleCompiler.readSource(input));
+                check(!Files.exists(output),"Choose a new output path. A file already exists at "+output);
+                dir(output.getParent());Files.write(output,result.module(),StandardOpenOption.CREATE_NEW);
+                System.out.println("Compiled "+output+"  /  "+result.module().length+" bytes");
+                System.out.print(RuleCompiler.summary(result.program()));
+            }
+            case "info" -> {
+                validate(3);JmsProgram program=JmsProgram.read(RuleCompiler.readModule(input));
+                System.out.print(RuleCompiler.summary(program));
+                System.out.println("SHA-256  "+digest(input));
+            }
+            case "run" -> {
+                check(args.size()>=4 && args.size()<=4+JmsProgram.MAX_ARGS,"Use james jms run MODULE.jms RULE [INTEGER ...].");
+                JmsProgram program=JmsProgram.read(RuleCompiler.readModule(input));
+                long[] values=new long[args.size()-4];
+                for(int i=0;i<values.length;i++)values[i]=Long.parseLong(args.get(i+4));
+                System.out.println(program.run(args.get(3),values));
+            }
+            case "contents" -> {
+                validate(3);
+                System.out.println("APK contents only. Use verify with a trusted access hash for authentication.");
+                try(var archive=new java.util.zip.ZipFile(input.toFile())){
+                    for(var file:Collections.list(archive.entries())){
+                        String name=file.getName();
+                        if(name.equals("AndroidManifest.xml")||name.endsWith(".dex")||name.endsWith(".so")||name.endsWith(".jms")||name.endsWith(".jrule")||name.equals(INDEX)){
+                            System.out.println(name.replaceAll("[\\p{Cntrl}]","?")+"  /  "+file.getSize()+" bytes");
+                        }
+                    }
+                }
+            }
+            default -> throw error("Unknown JMS command. See james help.");
+        }
+    }
     private void execute(String[] line)throws Exception {
         parse(line);
         switch(args.get(0)){
             case "help","-h" -> System.out.print(HELP);
             case "version" -> System.out.println("James Compiler "+VERSION);
+            case "jms" -> jms();
             case "new" -> {
                 validate(2,"template");
                 Blueprints.create(argument(1),flag("template")?value("template"):"java");
@@ -134,6 +181,7 @@ public final class Main {
                 validate(2,"backend","all-assets");
                 Project p=new Project(argument(1),value("backend"),flag("all-assets"));
                 System.out.println(p.name+"  /  "+p.describe());
+                System.out.println("Game rule sources and precompiled modules  /  "+(files(p.rules(),".jrule").size()+files(p.rules(),".jms").size()));
                 System.out.printf(Locale.ROOT,"Protected assets: %d   Ordinary assets: %d   All-assets mode: %s%n",
                     files(p.managed(),"").size(),files(p.assets(),"").size(),p.allAssets);
             }
@@ -151,7 +199,7 @@ public final class Main {
             case "verify" -> {
                 validate(2,"access","sdk");
                 var check=new Sealer(new Sdk(sdkPath(value("sdk")),0,""),run).verify(argument(1),required("access"));
-                System.out.println("Verified  "+check.packageName()+"  /  Android v2 + v3  /  ML-DSA-65  /  "+check.entries()+" files  /  "+check.assets()+" vault assets");
+                System.out.println("Verified  "+check.packageName()+"  /  Android v2 + v3  /  ML-DSA-65  /  "+check.entries()+" files  /  "+check.assets()+" vault assets  /  "+check.modules()+" JMS modules  /  "+check.rules()+" rules");
                 System.out.println("SHA-256  "+check.sha256());
             }
             default -> throw error("Unknown command. Run james help.");

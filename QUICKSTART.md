@@ -1,6 +1,14 @@
-# James Compiler
+# James Compiler 1.1
 
-**Make your first protected APK**
+**Try the game VM in one minute**
+
+1. Open **James Compiler.exe → Game rules**. Select **reward**, enter **100, 1** and press **Run rule**. You should see **150**. With **100, 5** you should get **175**.
+2. Use **Open file** to load **VM Example/Test.jms**. This is the same binary that ships in **VM Example/JamesVM.apk**. The wallet APK uses Android Keystore to protect the balance between actions.
+3. For an editable project, select **Build APK → New sample → James VM wallet (.jms)**. Save any edits to **app/src/main/jamesRules/Test.jrule**. Follow steps 3 through 6 below to build your own APK.
+
+The Android runtime remains in **classes.dex**. The .jms game rules are compiled separately. Read [the JMS guide](JMS.md) for a working Test.java example, other languages and security limits.
+
+**Make a Java APK with an encrypted asset**
 
 To check an already-built sample, choose **Verify APK** and select **Example/JamesJava.apk**. Paste the public value from **Example/Access hash.txt**. No password or installation is needed for this test.
 

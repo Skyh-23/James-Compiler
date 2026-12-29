@@ -58,6 +58,58 @@ static inline jboolean james_counter_add(JNIEnv *env,jobject counter,jlong delta
     if(!method||JAMES_EXCEPTION(env))return JNI_FALSE;
     *value=result;return JNI_TRUE;
 }
+/* Game VM handles returned by open and protect are local JNI references.
+ * Call on an attached worker thread after james_verified. Caller handles exceptions.
+ * Keep a JNI global reference when retaining a handle across native invocations. */
+static inline jobject james_vm_open(JNIEnv *env, const char *module) {
+    if(!module || !james_verified(env))return NULL;
+    jclass type=JAMES_JNI(env,FindClass,"io/james/runtime/JamesVM");
+    if(!type)return NULL;
+    jmethodID open=JAMES_JNI(env,GetStaticMethodID,type,"open","(Ljava/lang/String;)Lio/james/runtime/JamesVM;");
+    jstring name=open?JAMES_JNI(env,NewStringUTF,module):NULL;
+    jobject result=name?JAMES_JNI(env,CallStaticObjectMethod,type,open,name):NULL;
+    if(name)JAMES_JNI(env,DeleteLocalRef,name);
+    JAMES_JNI(env,DeleteLocalRef,type);
+    return result;
+}
+static inline jobject james_vm_protect(JNIEnv *env,jobject vm,jlong initial,jlong low,jlong high){
+    if(!vm)return NULL;
+    jclass type=JAMES_JNI(env,GetObjectClass,vm);
+    if(!type)return NULL;
+    jmethodID protect=JAMES_JNI(env,GetMethodID,type,"protect","(JJJ)Lio/james/runtime/JamesVM$Balance;");
+    jobject value=protect?JAMES_JNI(env,CallObjectMethod,vm,protect,initial,low,high):NULL;
+    JAMES_JNI(env,DeleteLocalRef,type);return value;
+}
+static inline jboolean james_vm_rule_call(JNIEnv *env,jobject target,jboolean updating,const char *rule,const jlong *args,jsize count,jlong *out) {
+    if(!target||!rule||!out||count<0||count>(updating?15:16)||(count>0&&!args))return JNI_FALSE;
+    jclass type=JAMES_JNI(env,GetObjectClass,target);
+    if(!type)return JNI_FALSE;
+    jmethodID fn=JAMES_JNI(env,GetMethodID,type,updating?"apply":"run","(Ljava/lang/String;[J)J");
+    jstring id=fn?JAMES_JNI(env,NewStringUTF,rule):NULL;
+    jlongArray input=id?JAMES_JNI(env,NewLongArray,count):NULL;
+    if(input&&count)JAMES_JNI(env,SetLongArrayRegion,input,0,count,args);
+    jboolean ready=input&&!JAMES_EXCEPTION(env);
+    jlong value=ready?JAMES_JNI(env,CallLongMethod,target,fn,id,input):0;
+    if(input)JAMES_JNI(env,DeleteLocalRef,input);
+    if(id)JAMES_JNI(env,DeleteLocalRef,id);
+    JAMES_JNI(env,DeleteLocalRef,type);
+    if(!ready||JAMES_EXCEPTION(env))return JNI_FALSE;
+    *out=value;return JNI_TRUE;
+}
+static inline jboolean james_vm_run(JNIEnv *env,jobject vm,const char *rule,const jlong *args,jsize count,jlong *out) {
+    return james_vm_rule_call(env,vm,JNI_FALSE,rule,args,count,out);
+}
+static inline jboolean james_balance_apply(JNIEnv *env,jobject balance,const char *rule,const jlong *args,jsize count,jlong *out) {
+    return james_vm_rule_call(env,balance,JNI_TRUE,rule,args,count,out);
+}
+static inline void james_balance_close(JNIEnv *env,jobject balance) {
+    if(!balance)return;
+    jclass type=JAMES_JNI(env,GetObjectClass,balance);
+    if(!type)return;
+    jmethodID close=JAMES_JNI(env,GetMethodID,type,"close","()V");
+    if(close)JAMES_JNI(env,CallVoidMethod,balance,close);
+    JAMES_JNI(env,DeleteLocalRef,type);
+}
 #undef JAMES_JNI
 #undef JAMES_EXCEPTION
 #endif

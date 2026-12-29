@@ -8,10 +8,11 @@ import java.util.regex.*;
 import java.util.zip.*;
 import io.james.runtime.PackageIndex;
 import io.james.runtime.PqVerifier;
+import io.james.runtime.JmsProgram;
 import static james.Tools.*;
 
 final class Sealer {
-    record Verified(String packageName,String certificate,String quantum,int entries,int assets,String sha256) {}
+    record Verified(String packageName,String certificate,String quantum,int entries,int assets,int modules,int rules,String sha256) {}
     private final Sdk sdk;
     private final Runner run;
     Sealer(Sdk sdk,Runner run){this.sdk=sdk;this.run=run;sdk.configure(run);}
@@ -51,7 +52,7 @@ final class Sealer {
         zip.putNextEntry(new ZipEntry(name));zip.write(bytes);zip.closeEntry();
         entries.put(name,sha().digest(bytes));
     }
-    private void seal(Path original,Path output,Identity id,char[] password,Vault vault)throws Exception {
+    private void seal(Path original,Path output,Identity id,char[] password,Vault vault,Map<String,RuleCompiler.Bundle> modules)throws Exception {
         Map<String,byte[]> entries=new TreeMap<>();
         try(ZipFile zip=new ZipFile(original.toFile());
             ZipOutputStream out=new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(output)))){
@@ -64,26 +65,30 @@ final class Sealer {
                 check(!name.equals(INDEX) && !entries.containsKey(name) && !ILLEGAL.matcher(name).find(),"Invalid or duplicate APK entry: "+name);
                 check(!SECRET.matcher(Path.of(name).getFileName().toString()).matches() || !name.startsWith("assets/"),"Possible key file in packaged assets: "+name);
                 check(!name.startsWith("assets/"+Vault.PREFIX) || vault.encrypted.contains(name),"Unexpected content in the James asset namespace.");
+                check(!name.toLowerCase(Locale.ROOT).endsWith(".jrule"),"Game rule source in APK. Move it to the jamesRules directory.");
+                check(!name.startsWith("assets/"+RuleCompiler.PREFIX) || modules.containsKey(name),"Unregistered JMS asset: "+name);
                 check(!name.startsWith("assets/")||!vault.paths.contains(name.substring(7)),"A public asset shadows a protected asset: "+name);
                 out.putNextEntry(copyInfo(e));
                 MessageDigest md=sha();
                 try(DigestInputStream stream=new DigestInputStream(zip.getInputStream(e),md)){stream.transferTo(out);}
                 out.closeEntry();
                 byte[] digest=md.digest();
+                if(modules.containsKey(name))check(MessageDigest.isEqual(digest,modules.get(name).digest()),"JMS module changed after compilation: "+name);
                 check(!vault.plaintextHashes.contains(HEX.formatHex(digest)),"A protected asset also appears in plaintext: "+name);
                 entries.put(name,digest);
             }
             check(entries.containsKey("AndroidManifest.xml")&&entries.containsKey("classes.dex"),"The build did not produce a standalone Android APK.");
             check(entries.keySet().containsAll(vault.encrypted),"The build omitted one or more protected assets.");
+            check(entries.keySet().containsAll(modules.keySet()),"The build omitted a JMS module.");
             add(out,entries,"META-INF/james/BOUNCY-CASTLE-LICENSE.txt",resource("BC-LICENSE.txt").getBytes(java.nio.charset.StandardCharsets.UTF_8));
             byte[] index=encode(entries,id,password);
             out.putNextEntry(new ZipEntry(INDEX));out.write(index);out.closeEntry();
         }
     }
-    Verified finish(Path original,Path stage,Path destination,Identity id,char[] password,Vault vault)throws Exception {
+    Verified finish(Path original,Path stage,Path destination,Identity id,char[] password,Vault vault,Map<String,RuleCompiler.Bundle> modules)throws Exception {
         run.say("Signing the package index with the Android key and ML-DSA-65");
         Path sealed=stage.resolve("sealed.apk"),aligned=stage.resolve("aligned.apk");
-        seal(original,sealed,id,password,vault);
+        seal(original,sealed,id,password,vault,modules);
         run.quiet(stage,sdk.tool("zipalign"),"-f","-P","16","4",sealed,aligned);
         run.say("Signing the aligned APK with Android apksigner");
         run.exec(stage,Map.of(),password,false,List.of(javaTool("java"),"-Dfile.encoding=UTF-8","-jar",sdk.bt.resolve("lib/apksigner.jar"),
@@ -117,7 +122,22 @@ final class Sealer {
             PackageIndex index=PackageIndex.load(zip,pin,cert);
             index.verify(zip,0,Long.MAX_VALUE);
             int count=(int)zip.stream().filter(e->e.getName().startsWith("assets/"+Vault.PREFIX) && e.getName().endsWith(".jcv")).count();
-            return new Verified(packageName,index.certificateHash,index.quantumHash,index.size(),count,digest(apk));
+            int modules=0,rules=0;
+            for(ZipEntry item:Collections.list(zip.entries())){
+                String path=item.getName();
+                check(!path.toLowerCase(Locale.ROOT).endsWith(".jrule"),"Unexpected game-rule source file in APK.");
+                if(item.isDirectory()||!path.startsWith("assets/"+RuleCompiler.PREFIX))continue;
+                check(path.matches("assets/james/rules/[a-zA-Z_][a-zA-Z0-9_]{0,47}\\.jms") && ++modules<=RuleCompiler.MAX_MODULES,"Unexpected JMS entry.");
+                check(item.getSize()>=0 && item.getSize()<=JmsProgram.MAX_BYTES,"Oversize JMS module.");
+                try(InputStream in=zip.getInputStream(item)){
+                    byte[] payload=in.readNBytes(JmsProgram.MAX_BYTES+1);
+                    check(index.matches(path,payload),"Signed JMS module digest mismatch.");
+                    JmsProgram program=JmsProgram.read(payload);rules+=program.exports().size();
+                    run.say("Verified "+path+"  /  "+program.exports().size()+" game rules");
+                }
+            }
+            if(modules>0)run.say("Android host  /  classes.dex present  /  no .jrule source files");
+            return new Verified(packageName,index.certificateHash,index.quantumHash,index.size(),count,modules,rules,digest(apk));
         }
     }
 }

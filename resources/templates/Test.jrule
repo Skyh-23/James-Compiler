@@ -1,0 +1,11 @@
+// Test.jms  ·  Game wallet
+rule initial() = 100;
+
+rule reward(coins, level) =
+    clamp(coins + (level >= 5 ? 75 : 50), 0, 999999);
+
+rule purchase(coins) =
+    coins >= 30 ? coins - 30 : coins;
+
+rule points(wins, losses) =
+    max(0, wins * 3 - losses);

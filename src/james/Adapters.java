@@ -153,7 +153,8 @@ final class Adapters {
               <Compile Include="JamesGenerated/JamesRuntime.cs" />
             """.formatted(xml(slash(base.relativize(mf)))));
         Path assets=e.tmp.resolve("james-dotnet-assets");
-        for(Path a:files(assets,".jcv")){
+        for(Path a:files(assets,"")){
+            check(a.toString().endsWith(".jcv")||a.toString().endsWith(".jms"),"Unexpected James generated file.");
             String name=slash(assets.relativize(a));
             Path copy=extra.resolve(name);
             dir(copy.getParent());Files.copy(a,copy);

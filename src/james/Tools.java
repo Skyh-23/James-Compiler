@@ -16,7 +16,7 @@ final class Tools {
     static final Path JDK = Path.of(System.getProperty("java.home"));
     static final HexFormat HEX = HexFormat.of();
     static final SecureRandom RANDOM = new SecureRandom();
-    static final String VERSION = "1.0.0";
+    static final String VERSION = "1.1.0";
     static final String INDEX = "assets/james/integrity.jci";
     static final String GUARD = "io.james.runtime.JamesProvider";
     static final String ANDROID = "http://schemas.android.com/apk/res/android";

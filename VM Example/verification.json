@@ -1,0 +1,21 @@
+{
+  "compiler": "James Compiler 1.1.0",
+  "verifiedAtUtc": "2026-12-22T06:32:14.073014400Z",
+  "backend": "SDK",
+  "applicationId": "dev.james.demo.wallet",
+  "apk": "JamesVM.apk",
+  "apkSha256": "36462239db26aa512c68bf35a9a72b96c92ed5f1201774426663c46c80a0a4af",
+  "accessHash": "6eb575053c5d689195bba17943f4ce6ebd95f18316b956a6d6ed5bd2d534ceab",
+  "androidCertificateSha256": "d49727e1f10234e758093af302d02dff30baf5464e40e17bdc00f43627cf9299",
+  "mlDsa65PublicKeySha256": "d83f11e6358150d095302062dde6fddf77b685ce29a08ffab440c0ab045fd32e",
+  "verified": ["Android v2", "Android v3", "zipalign -P 16", "release manifest", "Android-key index signature", "ML-DSA-65 index signature", "file digests"],
+  "indexEntries": 5,
+  "protectedAssets": 0,
+  "jmsModules": 1,
+  "jmsRules": 4,
+  "assetMode": "managed",
+  "assetKey": "none",
+  "foregroundCheckSeconds": 30,
+  "privateMapping": true,
+  "scope": "Single standalone APK. Rotation checks installed files. Guarded values and device-bound saves require app integration. Does not prevent live process patching."
+}

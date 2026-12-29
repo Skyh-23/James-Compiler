@@ -59,6 +59,7 @@ final class Project {
         throw error(key+" must be between "+min+" and "+max+".");
     }
     Path managed(){return kind==Kind.DOTNET?csproj.getParent().resolve("jamesAssets"):main.resolve("jamesAssets");}
+    Path rules(){return kind==Kind.DOTNET?csproj.getParent().resolve("jamesRules"):main.resolve("jamesRules");}
     Path assets(){return kind==Kind.DOTNET?csproj.getParent().resolve("Assets"):main.resolve("assets");}
     String describe()throws IOException{
         return switch(kind){

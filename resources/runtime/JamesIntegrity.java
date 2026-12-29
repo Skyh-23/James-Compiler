@@ -15,6 +15,7 @@ import java.util.zip.ZipFile;
 public final class JamesIntegrity implements Application.ActivityLifecycleCallbacks {
     private static final CountDownLatch initial=new CountDownLatch(1);
     private static volatile int state; // 0 pending, 1 verified, -1 failure (latched)
+    private static volatile PackageIndex verifiedIndex;
     private static JamesIntegrity instance;
     private final Application app;
     private final Handler ui=new Handler(Looper.getMainLooper()), worker;
@@ -45,6 +46,11 @@ public final class JamesIntegrity implements Application.ActivityLifecycleCallba
         return instance.app;
     }
     public static boolean hasFailed(){return state<0;}
+    static void requireModule(String entry,byte[] data){
+        requireVerified();
+        PackageIndex index=verifiedIndex;
+        if(index==null || !index.matches(entry,data))throw new SecurityException("JMS module does not match the signed index.");
+    }
     public static void requireVerified(){
         if(state!=1)throw new SecurityException(state==0?"Package verification pending":"Package verification failed");
     }
@@ -78,6 +84,7 @@ public final class JamesIntegrity implements Application.ActivityLifecycleCallba
             try(ZipFile zip=new ZipFile(app.getApplicationInfo().sourceDir)){
                 PackageIndex index=PackageIndex.load(zip,BuildSeal.SIGNER,signer);
                 nextFile=index.verify(zip,nextFile,state==0?Long.MAX_VALUE:8L*1024L*1024L);
+                verifiedIndex=index;
             }
             state=1;
             nextCheck=SystemClock.elapsedRealtime()+BuildSeal.INTERVAL*1000L;

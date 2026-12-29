@@ -1,0 +1,10 @@
+/james-out/
+/.gradle/
+/build/
+/app/build/
+/bin/
+/obj/
+*.p12
+*.jks
+*.key
+local.properties

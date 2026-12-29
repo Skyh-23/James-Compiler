@@ -58,7 +58,7 @@ Invoke-JamesTool $javac @('--release','17','-encoding','UTF-8','-cp',"$api;$asm"
 Invoke-JamesTool $jar @('cf',"$classes\asset-reads.jar",'-C',"$build\plugin",'.')
 Write-Host 'Building the desktop app and CLI'
 $files=(Get-ChildItem -LiteralPath "$src\src\james" -File -Filter '*.java').FullName
-Invoke-JamesTool $javac (@('--release','17','-encoding','UTF-8','-cp',"$bc;$flat",'-d',$classes,"$src\resources\runtime\PqVerifier.java","$src\resources\runtime\PackageIndex.java")+$files)
+Invoke-JamesTool $javac (@('--release','17','-encoding','UTF-8','-cp',"$bc;$flat",'-d',$classes,"$src\resources\runtime\PqVerifier.java","$src\resources\runtime\PackageIndex.java","$src\resources\runtime\JmsProgram.java")+$files)
 Export-JamesLicense $bc 'META-INF/LICENSE.md' "$classes\BC-LICENSE.txt"
 Export-JamesLicense $flat 'META-INF/LICENSE' "$licenses\FlatLaf-Apache-2.0.txt"
 Copy-Item -LiteralPath "$classes\BC-LICENSE.txt" -Destination "$licenses\BouncyCastle-MIT.txt" -Force
@@ -68,7 +68,7 @@ Invoke-JamesTool $javac @('--release','17','-encoding','UTF-8','-cp',"$classes;$
 Invoke-JamesTool $java @('-Djava.awt.headless=true','-cp',"$build\icon;$classes;$flat",'james.IconWriter',"$build\james.ico")
 Invoke-JamesTool $csc @('/nologo','/optimize+','/target:winexe','/platform:anycpu','/reference:System.Windows.Forms.dll',"/win32icon:$build\james.ico","/out:$dist\James Compiler.exe","$src\windows\Launcher.cs")
 Copy-Item -LiteralPath "$src\windows\james.cmd" -Destination $dist -Force
-foreach($doc in @('README.md','SECURITY.md','QUICKSTART.md','TESTS.md','THIRD-PARTY.md')) {
+foreach($doc in @('README.md','SECURITY.md','QUICKSTART.md','TESTS.md','THIRD-PARTY.md','JMS.md')) {
     if(Test-Path -LiteralPath "$src\$doc") { Copy-Item -LiteralPath "$src\$doc" -Destination $dist -Force }
 }
 Invoke-JamesTool $java @('-jar',"$lib\james.jar",'version')
@@ -78,6 +78,11 @@ if($Test) {
     Invoke-JamesTool $java @('-cp',"$tests;$lib\james.jar",'james.IntegrityTest')
     Invoke-JamesTool $java @('-Djava.awt.headless=true','-cp',"$tests;$lib\james.jar",'james.StudioFlow')
     Invoke-JamesTool $java @('-cp',"$tests;$lib\james.jar",'james.ImportTest')
+    Invoke-JamesTool $javac @('--release','17','-encoding','UTF-8','-cp',"$lib\james.jar;$bc;$flat",'-d',$tests,"$src\resources\runtime\SealedLong.java","$src\test\JmsTest.java","$src\test\SealedLongTest.java","$src\test\JmsBuildTest.java")
+    Invoke-JamesTool $java @('-Djava.awt.headless=true','-cp',"$tests;$lib\james.jar",'james.JmsTest')
+    Invoke-JamesTool $java @('-jar',"$lib\james.jar",'jms','compile',"$src\resources\templates\Test.jrule","$build\Test.jms")
+    Invoke-JamesTool $java @('-cp',"$tests;$lib\james.jar",'io.james.runtime.SealedLongTest',"$build\Test.jms")
+    Invoke-JamesTool $java @('-cp',"$tests;$lib\james.jar",'james.JmsBuildTest')
     if(Test-Path -LiteralPath "$src\test\nist.txt"){
         Invoke-JamesTool $java @('-cp',"$tests;$lib\james.jar",'james.PqTest',"$src\test\nist.txt",'roundtrip')
         Invoke-JamesTool $java @('-cp',"$classes\pqc.jar;$tests;$lib\james.jar",'james.PqTest',"$src\test\nist.txt")

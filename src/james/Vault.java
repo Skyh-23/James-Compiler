@@ -53,7 +53,7 @@ final class Vault {
     }
     void runtime(Path src,String pin,int seconds)throws IOException{
         Path pkg=src.resolve("io/james/runtime");
-        for(String name:List.of("JamesAssets","JamesIntegrity","JamesProvider","GuardedLong","JamesState","PackageIndex")){
+        for(String name:List.of("JamesAssets","JamesIntegrity","JamesProvider","GuardedLong","JamesState","PackageIndex","JamesVM","JmsProgram","SealedLong")){
             Path file=pkg.resolve(name+".java");
             check(!Files.exists(file),"Source already defines "+name+". The io.james.runtime package is reserved.");
             write(file,resource("runtime/"+name+".java"));

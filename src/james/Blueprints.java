@@ -6,7 +6,7 @@ import java.util.*;
 import static james.Tools.*;
 
 final class Blueprints {
-    static final List<String> VALID=List.of("java","native","kotlin","compose","dotnet");
+    static final List<String> VALID=List.of("java","native","kotlin","compose","dotnet","jms");
     static void create(Path root,String template)throws Exception{
         check(VALID.contains(template),"Choose a template from "+VALID);
         if(Files.exists(root)){
@@ -16,13 +16,16 @@ final class Blueprints {
         boolean cs=template.equals("dotnet"),gr=template.equals("kotlin")||template.equals("compose"),nativeApp=template.equals("native"),compose=template.equals("compose");
         String backend=cs?"dotnet":gr?"gradle":"sdk";
         String packageName="dev.james.example."+switch(template){case "java"->"core";case "native"->"ndk";default->template;};
-        String display="James "+switch(template){case "java"->"Java";case "native"->"Native";case "dotnet"->"CSharp";case "kotlin"->"Kotlin";default->"Compose";};
+        String display="James "+switch(template){case "java"->"Java";case "native"->"Native";case "dotnet"->"CSharp";case "kotlin"->"Kotlin";case "jms"->"VM";default->"Compose";};
         write(root.resolve("james.properties"),"name="+display.replace(" ","")+"\nbackend="+backend+"\ncompileSdk="+(cs?"36":"35")+
             "\ncheckSeconds=60\nrequireProtectedAssets=true\n"+(nativeApp?"abis=arm64-v8a,x86_64\n":"")+(cs?"framework=net10.0-android\n":"")+
             "# To pin your release profile, add accessHash=<64 hex digits> here.\n");
         write(root.resolve(".gitignore"),"/james-out/\n/.gradle/\n/build/\n/app/build/\n/bin/\n/obj/\n*.p12\n*.jks\n*.key\nlocal.properties\n");
         Path main=cs?root:root.resolve("app/src/main");
-        write(main.resolve("jamesAssets/status.txt"),"Protected asset verified");
+        if(template.equals("jms")){
+            write(root.resolve("james.properties"),"name=JamesVM\nbackend=sdk\ncompileSdk=35\ncheckSeconds=30\nrequireJms=true\n");
+            emit(main,"jamesRules/Test.jrule","Test.jrule",packageName,display);
+        }else write(main.resolve("jamesAssets/status.txt"),"Protected asset verified");
         if(cs){
             emit(root,"JamesSample.csproj","dotnet.csproj",packageName,display);
             emit(root,"MainActivity.cs","MainActivity.cs",packageName,display);
@@ -34,7 +37,10 @@ final class Blueprints {
             .replace("@USES@",gr?"":"<uses-sdk android:minSdkVersion=\"26\" android:targetSdkVersion=\"35\"/>");
         write(main.resolve("AndroidManifest.xml"),manifest);
         Path target=main.resolve("java").resolve(packageName.replace('.','/'));
-        if(gr){
+        if(template.equals("jms")){
+            emit(target,"Test.java","Test.java",packageName,display);
+            emit(target,"MainActivity.java","VMActivity.java",packageName,display);
+        }else if(gr){
             emit(root,"settings.gradle","settings.gradle",packageName,display);
             String config=resource("templates/app.gradle").replace("@ID@",packageName)
                 .replace("@PLUGIN@",compose?"id 'org.jetbrains.kotlin.plugin.compose' version '2.0.21'":"")

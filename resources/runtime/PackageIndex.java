@@ -28,6 +28,12 @@ public final class PackageIndex {
     }
     public static boolean tracked(String name){return !ENTRY.equals(name) && !SIGNING.matcher(name).matches() && !name.endsWith("/");}
     public int size(){return order.size();}
+    public boolean matches(String name,byte[] data){
+        byte[] expected=files.get(name);
+        if(expected==null)return false;
+        try{return MessageDigest.isEqual(expected,MessageDigest.getInstance("SHA-256").digest(data));}
+        catch(NoSuchAlgorithmException impossible){throw new AssertionError(impossible);}
+    }
     public static PackageIndex load(ZipFile zip,String expectedAccess,String installedCertSha256)throws Exception{
         ZipEntry e=zip.getEntry(ENTRY);
         require(e!=null && e.getSize()>=1 && e.getSize()<=MAX+16384,"Missing or invalid James package index");

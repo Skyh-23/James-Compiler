@@ -1,6 +1,6 @@
 # Security model
 
-James Compiler 1.0 protects a release build, authenticates selected files and values, and makes casual asset extraction less useful. Its security boundary is the trustworthiness of the compiler, the signing profile, and the independently stored public access hash. A person who controls a running device may be able to observe decrypted assets, change program behavior, or disable checks. James does not provide Denuvo-equivalent protection.
+James Compiler 1.1 protects a release build, authenticates selected files and values, and makes casual asset extraction less useful. Its security boundary is the trustworthiness of the compiler, the signing profile, and the independently stored public access hash. A person who controls a running device may be able to observe decrypted assets, change program behavior, or disable checks. James does not provide Denuvo-equivalent protection.
 
 ## What each control does
 
@@ -13,6 +13,8 @@ James Compiler 1.0 protects a release build, authenticates selected files and va
 | Asset vault | AES-256-GCM authenticates the contents of each selected asset with a fresh random nonce. A digest of its UTF-8 relative path binds the requested identity to the ciphertext. | An offline app has a recoverable asset key. App strings can reveal filenames. File lengths and use patterns remain visible. Files outside the protected set remain ordinary assets. |
 | Runtime checks | A non-exported provider initializes background checks. The runtime checks the installed signer, both index signatures, entry inventory and file digests. | These are checks of the installed base APK. They do not measure live DEX/JIT pages, native executable memory or every variable. |
 | GuardedLong | Each guarded counter authenticates its value, bounds and revision on every read or update. It checks arithmetic bounds and remembers an authentication failure. | Only values explicitly using this API are covered. Complete state replay or process control may defeat this check. |
+| JMS | The APK index signs each compiled game module. JamesVM.open authenticates its path and bytes before the VM validates its structure. The VM permits bounded integer expressions only. | A module can be extracted and studied. The desktop checksum alone cannot authenticate a publisher. |
+| JamesVM.Balance | A selected session balance is encrypted and authenticated between actions with AES-GCM and a dedicated Android Keystore key. The authenticated metadata binds its ID, bounds and revision. | Results and intermediate operands are visible during use. The UI or app may keep extra copies. A complete rollback or a modified host can defeat this mechanism. |
 | JamesState | Java and Kotlin can protect save bytes using a per-installation AES-GCM key in Android Keystore, with the save slot bound to the ciphertext. | Replay of an earlier valid save is possible. Hardware backing varies. A legitimate installation can lose access to the key. |
 
 ## Key custody

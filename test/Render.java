@@ -20,7 +20,8 @@ public class Render {
         SwingUtilities.invokeAndWait(()->{
             try{
                 Design.setup();Studio ui=new Studio();
-                for(int i=0;i<5;i++)draw(ui,1160,785,i,"ui"+i+".png");
+                for(int i=0;i<6;i++)draw(ui,1160,785,i,"ui"+i+".png");
+                draw(ui,960,615,4,"ui-rules-compact.png");
                 draw(ui,960,615,0,"ui-compact.png");
                 ImageIO.write(Design.logo(256),"png",new File("mark.png"));
             }catch(Exception ex){throw new RuntimeException(ex);}

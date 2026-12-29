@@ -1,8 +1,14 @@
-# James Compiler 1.0
+# James Compiler 1.1
 
 James Compiler builds signed, standalone Android APKs from trusted source projects. It provides a Windows interface, a command-line driver, a Java source pass, an Android Gradle plugin asset reader, authenticated asset packaging and an Android verification runtime. It calls the official Android, NDK, Gradle and .NET toolchains for their target languages.
 
 Start with [Quick start](QUICKSTART.md). Read [Security and deployment limits](SECURITY.md) before distributing an app.
+
+## New in 1.1
+
+**Game rules** compiles a small, bounded integer expression language to **.jms** modules. The Android VM verifies the signed module before use. **JamesVM.Balance** encrypts a selected number between actions and authenticates each update using Android Keystore. Open [the JMS guide](JMS.md) for syntax, the binary format, sample code and integration in Java, Kotlin, Compose, C, C++ and C#.
+
+The new **VM Example** directory contains the standalone Test.jms module and JamesVM.apk. The editable Wallet Project shows how the Test.java wrapper calls rules from Test.jrule. The Android app still contains a DEX host. Neither the file format nor in-process encryption makes an offline game immune to analysis.
 
 ## Choose a build system
 
@@ -18,7 +24,7 @@ The NDK example compiles both a C translation unit and a C++ JNI bridge. A Java 
 
 ## Windows app
 
-Open **James Compiler.exe** from the extracted folder. **New sample** creates one of five source projects. **Build APK** accepts an existing folder. **Toolchains** shows the SDK and optional compilers. **Signing keys** generates profiles or reads the public hash after unlocking a profile. **Build log** shows progress. A completed build opens a new release directory through **Open folder**.
+Open **James Compiler.exe** from the extracted folder. **New sample** creates one of six source projects. **Build APK** accepts an existing folder. **Game rules** previews and exports JMS modules. **Toolchains** shows the SDK and optional compilers. **Signing keys** generates profiles or reads the public hash after unlocking a profile. **Build log** shows progress. A completed build opens a new release directory through **Open folder**.
 
 Use **Build options → More** only if your app can obtain a 32-byte external content key before using assets. The examples use offline mode by default. **Require protected assets** makes an empty asset vault a build error. **Use cached dependencies only** selects Gradle offline mode or local NuGet restore for the adapter. Project scripts can still use the network. Build trusted sources only.
 
@@ -55,7 +61,8 @@ $example = (Get-Content -LiteralPath '.\Example\Access hash.txt' -Raw).Trim()
 
 | Command or option | Purpose |
 | --- | --- |
-| `new DIR --template java` | Create a project. Other templates are `native`, `kotlin`, `compose` and `dotnet`. |
+| `new DIR --template java` | Create a project. Other templates are `jms`, `native`, `kotlin`, `compose` and `dotnet`. |
+| `jms compile`, `jms run`, `jms info`, `jms contents` | Compile and run game modules, inspect the module interface or list relevant package entries. |
 | `inspect PROJECT` | Show the build system and file counts without signing or compiling. |
 | `keygen KEY.p12` | Generate an Android RSA-3072 certificate, independent ML-DSA-65 signing seed and random password. |
 | `info KEY.p12` | Read the public access hash and individual fingerprints with the password. |

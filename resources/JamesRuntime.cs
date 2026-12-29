@@ -50,6 +50,77 @@ namespace James.Android
         }
     }
 
+    /// A managed owner for one JVM handle. Use with "using" on a worker thread.
+    public sealed class JamesVM : IDisposable
+    {
+        const string VM="io/james/runtime/JamesVM";
+        readonly global::Java.Lang.Object program;
+        static global::Java.Lang.Object Wrap(IntPtr local) =>
+            global::Java.Lang.Object.GetObject<global::Java.Lang.Object>(local,JniHandleOwnership.TransferLocalRef)
+                ?? throw new InvalidOperationException("No game VM object returned.");
+        public JamesVM(string module)
+        {
+            JamesRuntime.RequireVerified();
+            IntPtr type=JNIEnv.FindClass(VM);
+            IntPtr name=IntPtr.Zero;
+            try {
+                name=JNIEnv.NewString(module);
+                IntPtr method=JNIEnv.GetStaticMethodID(type,"open","(Ljava/lang/String;)Lio/james/runtime/JamesVM;");
+                program=Wrap(JNIEnv.CallStaticObjectMethod(type,method,new JValue(name)));
+            }
+            finally { if(name!=IntPtr.Zero)JNIEnv.DeleteLocalRef(name); JNIEnv.DeleteGlobalRef(type); }
+        }
+        static long Call(global::Java.Lang.Object target,string rule,long[] args,bool update)
+        {
+            if(target.Handle==IntPtr.Zero)throw new ObjectDisposedException("JMS");
+            if(args.Length>(update?15:16))throw new ArgumentException("Too many game-rule inputs.");
+            IntPtr type=JNIEnv.FindClass(update?VM+"$Balance":VM);
+            IntPtr name=IntPtr.Zero,values=IntPtr.Zero;
+            try {
+                name=JNIEnv.NewString(rule);values=JNIEnv.NewArray(args);
+                IntPtr method=JNIEnv.GetMethodID(type,update?"apply":"run","(Ljava/lang/String;[J)J");
+                return JNIEnv.CallLongMethod(target.Handle,method,new JValue(name),new JValue(values));
+            }
+            finally {
+                if(values!=IntPtr.Zero)JNIEnv.DeleteLocalRef(values);
+                if(name!=IntPtr.Zero)JNIEnv.DeleteLocalRef(name);
+                JNIEnv.DeleteGlobalRef(type);GC.KeepAlive(target);
+            }
+        }
+        public long Run(string rule,params long[] inputs) => Call(program,rule,inputs,false);
+        public Balance Protect(long start,long minimum,long maximum)
+        {
+            if(program.Handle==IntPtr.Zero)throw new ObjectDisposedException("JMS");
+            IntPtr type=JNIEnv.FindClass(VM);
+            try {
+                IntPtr method=JNIEnv.GetMethodID(type,"protect","(JJJ)Lio/james/runtime/JamesVM$Balance;");
+                return new Balance(Wrap(JNIEnv.CallObjectMethod(program.Handle,method,new JValue(start),new JValue(minimum),new JValue(maximum))));
+            }
+            finally { JNIEnv.DeleteGlobalRef(type);GC.KeepAlive(program); }
+        }
+        public void Dispose()=>program.Dispose();
+        public sealed class Balance : IDisposable
+        {
+            readonly global::Java.Lang.Object value;
+            internal Balance(global::Java.Lang.Object holder){value=holder;}
+            public long Apply(string rule,params long[] inputs)=>Call(value,rule,inputs,true);
+            public long Read()
+            {
+                if(value.Handle==IntPtr.Zero)throw new ObjectDisposedException("JMS balance");
+                IntPtr type=JNIEnv.FindClass(VM+"$Balance");
+                try { return JNIEnv.CallLongMethod(value.Handle,JNIEnv.GetMethodID(type,"read","()J")); }
+                finally { JNIEnv.DeleteGlobalRef(type);GC.KeepAlive(value); }
+            }
+            public void Dispose()
+            {
+                if(value.Handle==IntPtr.Zero)return;
+                IntPtr type=JNIEnv.FindClass(VM+"$Balance");
+                try { JNIEnv.CallVoidMethod(value.Handle,JNIEnv.GetMethodID(type,"close","()V")); }
+                finally { JNIEnv.DeleteGlobalRef(type);value.Dispose(); }
+            }
+        }
+    }
+
     public sealed class GuardedLong
     {
         readonly object gate = new();

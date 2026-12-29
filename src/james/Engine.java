@@ -17,6 +17,7 @@ final class Engine {
     Sdk sdk;
     Identity identity;
     Vault vault;
+    Map<String,RuleCompiler.Bundle> modules=Map.of();
     Path tmp,copy,module,main,pqJar,mapping,nativeSymbols;
     int minApi;
     Engine(Request options,Runner run){this.options=options;this.run=run;}
@@ -31,7 +32,7 @@ final class Engine {
             sdk=new Sdk(options.sdk(),project.number("compileSdk",0,0,100),project.get("buildTools",""));
             sdk.configure(run);
             Path out=options.out()!=null?options.out():project.root.resolve("james-out");
-            check(!out.normalize().startsWith(project.main) && !out.normalize().startsWith(project.managed()) && !out.normalize().startsWith(project.assets()),"Choose an output folder outside source and asset directories.");
+            check(!out.normalize().startsWith(project.main) && !out.normalize().startsWith(project.managed()) && !out.normalize().startsWith(project.assets()) && !out.normalize().startsWith(project.rules()),"Choose an output folder outside source and asset directories.");
             check(!options.key().toRealPath().startsWith(project.root),"Move the private signing key outside the source project before compiling.");
             if(options.contentKey()!=null)check(!options.contentKey().toRealPath().startsWith(project.root),"Keep the external content key outside the source project.");
             run.say("Preparing a private build copy  /  "+project.describe());
@@ -54,13 +55,15 @@ final class Engine {
                 Files.copy(project.main.resolve("AndroidManifest.xml"),main.resolve("AndroidManifest.xml"));
                 if(Files.isDirectory(project.module.resolve("libs")))copyTree(project.module.resolve("libs"),module.resolve("libs"),false,null);
             }else{
-                Set<Path> skip=new HashSet<>(List.of(out,project.managed()));
+                Set<Path> skip=new HashSet<>(List.of(out,project.managed(),project.rules()));
                 if(project.allAssets)skip.add(project.assets());
                 copyTreeExcept(project.root,copy,true,skip);
             }
             vault=new Vault(options.contentKey());
             Path assetDir=project.kind==Project.Kind.DOTNET?dir(tmp.resolve("james-dotnet-assets")):dir(main.resolve("assets"));
             check(!Files.exists(project.assets().resolve("james")),"The assets/james folder is reserved for James Compiler.");
+            modules=RuleCompiler.stage(project.rules(),assetDir,run);
+            if(project.get("requireJms","false").equals("true"))check(!modules.isEmpty(),"No JMS modules found. Add a .jrule or .jms file in jamesRules.");
             vault.protect(project.managed(),assetDir);
             if(project.allAssets)vault.protect(project.assets(),assetDir);
             else if(project.kind==Project.Kind.SDK)copyTree(project.assets(),assetDir,false,null);
@@ -85,9 +88,10 @@ final class Engine {
             try{
                 String file=project.name+".apk";
                 Path apk=deliver.resolve(file);
-                Sealer.Verified v=new Sealer(sdk,run).finish(unsigned,tmp,apk,identity,password,vault);
+                Sealer.Verified v=new Sealer(sdk,run).finish(unsigned,tmp,apk,identity,password,vault,modules);
                 run.active();
                 check(v.assets()==vault.paths.size(),"Protected asset count mismatch.");
+                check(v.modules()==modules.size(),"JMS module count mismatch.");
                 if(mapping!=null&&Files.isRegularFile(mapping))Files.copy(mapping,dir(deliver.resolve("private")).resolve("mapping.txt"));
                 if(nativeSymbols!=null)copyTree(nativeSymbols,deliver.resolve("private/symbols"),false,null);
                 write(deliver.resolve("verification.json"),report(v,file));
@@ -118,13 +122,15 @@ final class Engine {
             "verified": ["Android v2", "Android v3", "zipalign -P 16", "release manifest", "Android-key index signature", "ML-DSA-65 index signature", "file digests"],
             "indexEntries": %d,
             "protectedAssets": %d,
+            "jmsModules": %d,
+            "jmsRules": %d,
             "assetMode": "%s",
             "assetKey": "%s",
             "foregroundCheckSeconds": %d,
             "privateMapping": %s,
             "scope": "Single standalone APK. Rotation checks installed files. Guarded values and device-bound saves require app integration. Does not prevent live process patching."
           }
-          """.formatted(VERSION,Instant.now(),project.kind,json(v.packageName()),json(file),v.sha256(),identity.hash(),v.certificate(),v.quantum(),v.entries(),v.assets(),
+          """.formatted(VERSION,Instant.now(),project.kind,json(v.packageName()),json(file),v.sha256(),identity.hash(),v.certificate(),v.quantum(),v.entries(),v.assets(),v.modules(),v.rules(),
                 project.allAssets?"all":"managed",vault.paths.isEmpty()?"none":vault.external?"external":"bundled-offline",project.interval,mapping!=null && Files.isRegularFile(mapping));
     }
 }

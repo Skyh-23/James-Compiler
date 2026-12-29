@@ -1,6 +1,16 @@
 # Verification record
 
-James Compiler 1.0.0 was built and tested on Windows using new sample projects. The original game and its signing key were not used as build inputs. No test APK was installed on a personal phone.
+James Compiler 1.1.0 was built and tested on Windows using new sample projects. The original game and its signing key were not used as build inputs. No test APK was installed on a personal phone.
+
+## James VM 1.1
+
+The Java wallet, C and C++ JNI host, Kotlin, Compose and C# integrations ran the same Test.jms game rules on isolated Android 8 and Android 16 x86-64 emulators. The wallet moved from 100 to 150 and then 225 coins, spent 30 and refused purchases with insufficient funds. The cross-language fixtures verified an initial value of 100, a reward bringing the balance to 150 and a purchase bringing it to 120.
+
+The packaged wallet has its own application ID so a new local project can coexist with it. The included 209-byte Test.jms was matched byte for byte against the signed APK entry. The APK retains classes.dex. The Java and rule source files stay in the separate Wallet Project folder.
+
+The automated suite passed **54 compiler, interpreter and editor checks**, including 5,000 integer calculations. It also passed **24 protected-value checks**, covering changed IVs, ciphertext, authentication tags and revisions, partial replay, cross-value substitution, bounds, overflow, close and concurrent updates. These local object tests use a JVM AES key. The Android samples exercise the Keystore path on-device.
+
+The JMS packaging test builds from both source and precompiled modules. It checks that a different valid module fails the signed digest comparison, the original source stays out of the package and a missing required module fails the build.
 
 ## Desktop and build tools
 
@@ -18,7 +28,7 @@ James Compiler 1.0.0 was built and tested on Windows using new sample projects. 
 | Command line | Created a project and one-time profile, built a signed APK and verified it using its public access hash. |
 | Existing Android key | Imported a disposable EC key. The resulting APK retained the original signing certificate and the source keystore remained byte-for-byte unchanged. |
 
-## Runtime tests
+## Existing release pipeline tests from 1.0
 
 Both test devices were isolated x86-64 emulators. The tests checked the sample's foreground package, live process and verification result. The counter was tapped to confirm it could change from 42 to 43. Native ARM64 libraries were built and packaged. Execution on a physical ARM64 device was not tested.
 
