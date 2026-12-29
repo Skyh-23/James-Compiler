@@ -8,8 +8,8 @@ using System.Reflection;
 [assembly: AssemblyDescription("James Compiler for Android")]
 [assembly: AssemblyProduct("James Compiler")]
 [assembly: AssemblyCompany("James Compiler")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyFileVersion("1.1.1.0")]
 internal static class Launcher {
     static string FindJava() {
         string home = Environment.GetEnvironmentVariable("JAVA_HOME");

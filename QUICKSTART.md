@@ -1,4 +1,8 @@
-# James Compiler 1.1
+# James Compiler 1.1.1
+
+**If the output folder is blocked**
+
+Leave **Output folder** empty to use the project's **james-out** folder, or choose a writable destination. If Windows blocks that location, select **Use suggested folder** to continue under **%LOCALAPPDATA%\JamesCompiler\Releases** or **Browse** for a different directory. The same build continues without another password prompt. Choose **Open folder** after the release is verified.
 
 **Try the game VM in one minute**
 

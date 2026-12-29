@@ -47,12 +47,15 @@ final class Studio extends JPanel {
     static final String[] NAV={"Build APK","Signing keys","Verify APK","Build log","Game rules","Toolchains"};
     static final String[] ICONS={"build","key","shield","terminal","rules","tools"};
 
-    static void launch(){
+    static void launch(){launch(null,null);}
+    static void launch(Path source,Path output){
         SwingUtilities.invokeLater(()->{
             setup();
             JFrame frame=new JFrame("James Compiler");
             frame.setIconImages(List.of(logo(16),logo(24),logo(32),logo(48),logo(64),logo(128)));
             Studio app=new Studio();
+            if(source!=null)app.project.setText(source.toString());
+            if(output!=null)app.destination.setText(output.toString());
             frame.setContentPane(app);frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
             frame.addWindowListener(new WindowAdapter(){
                 @Override public void windowClosing(WindowEvent event){
@@ -267,7 +270,7 @@ final class Studio extends JPanel {
         else dialog.setFileFilter(new FileNameExtensionFilter(type.equals("apk")?"Android APK":type.equals("key")?"External content key":"James signing profile",type));
         if(dialog.showOpenDialog(this)==JFileChooser.APPROVE_OPTION){
             String selected=dialog.getSelectedFile().getAbsolutePath();
-            if(destination==profile&&!selected.equals(profile.getText())){pass.setText("");access.setText("");}
+            if(destination==profile&&!selected.equals(profile.getText())){pass.setText("");access.setText("");inspectTimer.restart();}
             destination.setText(selected);
             if(destination==sdk)doctor();
         }
@@ -355,24 +358,48 @@ final class Studio extends JPanel {
         String text=f.getText().trim();check(!text.isEmpty(),message);return absolute(text);
     }
     private static Path optionalPath(JTextField f){return f.getText().isBlank()?null:absolute(f.getText().strip());}
+    private Path chooseReleaseFolder(Path blocked,Path local,String reason)throws Exception{
+        // Called on the build thread. The authenticated build can continue after a new choice.
+        Path[] selection={null};
+        SwingUtilities.invokeAndWait(()->{
+            if(runner==null||runner.cancelled)return;
+            JTextArea message=new JTextArea("James cannot write to the selected folder.\n"+blocked+"\n\n"+reason+
+                "\n\nUse this release folder instead?\n"+local,8,46);
+            message.setEditable(false);message.setLineWrap(true);message.setWrapStyleWord(true);
+            message.setOpaque(false);message.setFont(font(14,false));message.setForeground(FG);message.setCaretPosition(0);
+            Object[] choices={"Use suggested folder","Browse…","Cancel"};
+            int pick=JOptionPane.showOptionDialog(this,message,"Choose a writable output folder",
+                JOptionPane.DEFAULT_OPTION,JOptionPane.WARNING_MESSAGE,null,choices,choices[0]);
+            if(pick==0)selection[0]=local;
+            if(pick==1){
+                JFileChooser dialog=new JFileChooser();
+                dialog.setDialogTitle("Choose release folder");
+                dialog.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+                if(dialog.showOpenDialog(this)==JFileChooser.APPROVE_OPTION)
+                    selection[0]=dialog.getSelectedFile().toPath().toAbsolutePath().normalize();
+            }
+            if(selection[0]!=null)destination.setText(selection[0].toString());
+        });
+        return selection[0];
+    }
     private void compile(){
         if(busy)return;
         try{
             Path root=requiredPath(project,"Choose a project or start with New sample.");
-            if(rules.unsavedIn(new Project(root,selected(),allAssets.isSelected()))){
+            Project activeProject=new Project(root,selected(),allAssets.isSelected());
+            if(rules.unsavedIn(activeProject)){
                 go(4);
                 notice("Save your edited rules before compiling this project. James builds from the files on disk.");
                 return;
             }
             Path key=requiredPath(profile,"Select a signing key or create a new profile first.");
-            String pin=access.getText().strip();
-            if(pin.isBlank())throw error("Enter your access hash or choose Find hash.");
-            fingerprint(pin);
+            String pin=activeProject.access(access.getText().strip());
+            access.setText(pin);
             Engine.Request request=new Engine.Request(root,key,pin,"",sdkPath(sdk.getText().strip()),optionalPath(destination),selected(),
                 allAssets.isSelected(),offline.isSelected(),optionalPath(contentKey),requireAssets.isSelected());
             char[] password=pass.getPassword();
             check(password.length>0,"Enter the signing password.");pass.setText("");
-            start("Compiling release",true,()->new Engine(request,runner).build(password),result->{
+            start("Compiling release",true,()->new Engine(request,runner,this::chooseReleaseFolder).build(password),result->{
                 apk.setText(result.apk().toString());trusted.setText(result.accessHash());
                 lastResult=result.apk().getParent();openFolder.setEnabled(true);
                 resultTitle.setText("Release verified");resultHint.setText(result.details().packageName()+"   /   "+result.details().assets()+" protected assets   /   "+result.details().rules()+" JMS rules");

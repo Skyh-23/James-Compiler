@@ -1,5 +1,43 @@
 # Release notes
 
+## [James Compiler 1.1.1 — Windows output recovery](https://github.com/Skyh-23/James-Compiler/releases/tag/v1.1.1)
+
+[Windows ZIP](https://github.com/Skyh-23/James-Compiler/releases/download/v1.1.1/James-Compiler-1.1.1-Windows.zip) · [Offline source ZIP](https://github.com/Skyh-23/James-Compiler/releases/download/v1.1.1/James-Compiler-1.1.1-Source.zip) · [SHA-256 checksums](https://github.com/Skyh-23/James-Compiler/releases/download/v1.1.1/SHA256SUMS.txt)
+
+This patch fixes Windows builds that reached R8 before discovering that the output folder was blocked. It also addresses temporary JARs left open by the compiler.
+
+### Fixes
+
+- Check the destination with a real write after unlocking the profile and before processing project files.
+- Choose **Use suggested folder** or **Browse** to continue the same desktop build without a second password prompt. The CLI reports the failed path and accepts a new destination through `--out`.
+- Run Java analysis and compilation in a short-lived JDK process so Windows releases classpath handles. Cleanup retries transient locks and continues past files that are still busy.
+- Respect a project's pinned access hash when selecting a profile and show the expected public fingerprint prefix on a mismatch.
+- Open a project using `james.cmd gui PROJECT --out DIR`. The new command preselects both folders without starting a build.
+
+### Validation
+
+Thirteen new output and cleanup checks passed. The desktop recovery test completed a 35-asset APK build after a single unlock. The source package rebuilt offline and verified the demonstration APK. Existing integrity, VM, protected-value and ML-DSA test suites also passed.
+
+### Upgrade
+
+Extract the full Windows ZIP to a clean directory and reopen James Compiler. Preserve the original .p12 and password when updating an existing application. No key rotation is required. This patch retains the 1.1 Android runtime.
+
+### Installation and downloads
+
+1. Extract the entire **Windows ZIP**. Keep the executable, command file and lib folder together. The desktop launcher has no Authenticode signature.
+2. Use JDK 21 and Android SDK Platform 35 with Build Tools 35.0.0 for the Java example. Select your SDK under **Toolchains** and run `james.cmd doctor`.
+3. For a source build, use the labeled **Offline source ZIP** with `build.ps1 -Offline -Test`. It includes the four pinned library JARs. Install the appropriate SDK, NDK, Gradle or .NET Android workload for your project separately.
+
+**JamesJava.apk** demonstrates signed file checks, authenticated assets and a guarded counter. **JamesVM.apk** runs the wallet example. **Test.jms** can be opened inside the desktop rule editor. Demo APKs use disposable signing identities. The Windows ZIP includes example public hashes and verification reports. Compare the downloaded files with **SHA256SUMS.txt**.
+
+### Compatibility and limits
+
+The compiler targets standalone, single-signer APKs with Android 8.0 or later. The tests used x86-64 emulators. Physical ARM64 execution was not tested. Offline content keys can be recovered from a running application. Code and values can be inspected on a device controlled by its owner. Keep high-value online decisions on a trusted backend.
+
+[Quick start](https://github.com/Skyh-23/James-Compiler/blob/v1.1.1/QUICKSTART.md) · [Build guide](https://github.com/Skyh-23/James-Compiler/blob/v1.1.1/GUIDE.md) · [Security](https://github.com/Skyh-23/James-Compiler/blob/v1.1.1/SECURITY.md) · [Tests](https://github.com/Skyh-23/James-Compiler/blob/v1.1.1/TESTS.md) · [Third-party notices](https://github.com/Skyh-23/James-Compiler/blob/v1.1.1/THIRD-PARTY.md) · [JMS guide](https://github.com/Skyh-23/James-Compiler/blob/v1.1.1/JMS.md)
+
+---
+
 ## [James Compiler 1.1.0 — James VM and game rules](https://github.com/Skyh-23/James-Compiler/releases/tag/v1.1.0)
 
 [Windows ZIP](https://github.com/Skyh-23/James-Compiler/releases/download/v1.1.0/James-Compiler-1.1.0-Windows.zip) · [Offline source ZIP](https://github.com/Skyh-23/James-Compiler/releases/download/v1.1.0/James-Compiler-1.1.0-Source.zip) · [SHA-256 checksums](https://github.com/Skyh-23/James-Compiler/releases/download/v1.1.0/SHA256SUMS.txt)

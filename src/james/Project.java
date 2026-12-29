@@ -70,7 +70,8 @@ final class Project {
     }
     String access(String explicit)throws IOException {
         String stored=get("accessHash","");
-        if(!stored.isBlank() && !explicit.isBlank())check(fingerprint(stored).equals(fingerprint(explicit)),"Access hash conflicts with james.properties.");
+        if(!stored.isBlank() && !explicit.isBlank())check(fingerprint(stored).equals(fingerprint(explicit)),
+            "This project's james.properties requires the signing profile with access hash beginning "+fingerprint(stored).substring(0,16)+". Check the selected key and access hash.");
         String chosen=explicit.isBlank()?stored:explicit;
         check(!chosen.isBlank(),"Enter the access hash from key generation or set accessHash in james.properties.");
         return fingerprint(chosen);

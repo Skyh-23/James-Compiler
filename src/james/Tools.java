@@ -16,7 +16,7 @@ final class Tools {
     static final Path JDK = Path.of(System.getProperty("java.home"));
     static final HexFormat HEX = HexFormat.of();
     static final SecureRandom RANDOM = new SecureRandom();
-    static final String VERSION = "1.1.0";
+    static final String VERSION = "1.1.1";
     static final String INDEX = "assets/james/integrity.jci";
     static final String GUARD = "io.james.runtime.JamesProvider";
     static final String ANDROID = "http://schemas.android.com/apk/res/android";
@@ -107,18 +107,42 @@ final class Tools {
     }
     /** Only compiler-created temporary trees are removed. Never remove a user project or follow links. */
     static void cleanup(Path p,Consumer<String> log) {
-        if(p==null || !Files.exists(p,LinkOption.NOFOLLOW_LINKS) || !p.getFileName().toString().startsWith("james-tmp-"))return;
-        try{
-            Files.walkFileTree(p,new SimpleFileVisitor<>(){
-                @Override public FileVisitResult visitFile(Path f,BasicFileAttributes a)throws IOException {
-                    Files.delete(f);return FileVisitResult.CONTINUE;
+        if(p==null||p.getFileName()==null||!p.getFileName().toString().matches("james-tmp-[0-9]+"))return;
+        class Sweep extends SimpleFileVisitor<Path> {
+            Exception first;
+            void remember(Exception e){if(first==null)first=e;}
+            void remove(Path path){
+                try{Files.deleteIfExists(path);}catch(IOException|SecurityException e){remember(e);}
+            }
+            @Override public FileVisitResult preVisitDirectory(Path d,BasicFileAttributes a){
+                if(a.isSymbolicLink()||a.isOther()){
+                    remember(new IOException("Skipped a linked directory at "+d));
+                    return FileVisitResult.SKIP_SUBTREE;
                 }
-                @Override public FileVisitResult postVisitDirectory(Path d,IOException e)throws IOException {
-                    if(e!=null)throw e;
-                    Files.delete(d);return FileVisitResult.CONTINUE;
-                }
-            });
-        }catch(IOException e){log.accept("Temporary files remain in "+p+" ("+msg(e)+")");}
+                return FileVisitResult.CONTINUE;
+            }
+            @Override public FileVisitResult visitFile(Path f,BasicFileAttributes a){
+                remove(f);return FileVisitResult.CONTINUE;
+            }
+            @Override public FileVisitResult visitFileFailed(Path f,IOException e){
+                if(!(e instanceof NoSuchFileException))remember(e);
+                return FileVisitResult.CONTINUE;
+            }
+            @Override public FileVisitResult postVisitDirectory(Path d,IOException e){
+                if(e!=null)remember(e);
+                remove(d);return FileVisitResult.CONTINUE;
+            }
+        }
+        Sweep attempt=null;
+        for(int delay:new int[]{0,60,180,420,900}){
+            if(Files.notExists(p,LinkOption.NOFOLLOW_LINKS))return;
+            if(delay>0)try{Thread.sleep(delay);}catch(InterruptedException stop){Thread.currentThread().interrupt();break;}
+            attempt=new Sweep();
+            try{Files.walkFileTree(p,attempt);}catch(IOException|SecurityException e){attempt.remember(e);}
+            if(Files.notExists(p,LinkOption.NOFOLLOW_LINKS))return;
+        }
+        String reason=attempt!=null&&attempt.first!=null?msg(attempt.first):"File still in use";
+        log.accept("Cleanup warning only. Temporary files remain in "+p+" ("+reason+")");
     }
     static String javaBytes(byte[] b) {
         StringJoiner j=new StringJoiner(",","new byte[]{","}");

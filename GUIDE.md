@@ -1,8 +1,20 @@
-# James Compiler 1.1
+# James Compiler 1.1.1
 
 James Compiler builds signed, standalone Android APKs from trusted source projects. It provides a Windows interface, a command-line driver, a Java source pass, an Android Gradle plugin asset reader, authenticated asset packaging and an Android verification runtime. It calls the official Android, NDK, Gradle and .NET toolchains for their target languages.
 
 Start with [Quick start](QUICKSTART.md). Read [Security and deployment limits](SECURITY.md) before distributing an app.
+
+## Release folders in 1.1.1
+
+James now creates and tests a temporary folder inside the destination after unlocking the profile, before processing the project. Windows may block writes to Documents or Desktop even when a folder appears writable. Choose **Use suggested folder** to continue the same build under **%LOCALAPPDATA%\JamesCompiler\Releases** on Windows, or **Browse** for another location. **Cancel** stops before compilation. No exception in security software is needed.
+
+If the CLI cannot use the output folder, it stops with the affected path and a suggested alternative. Pass **--out** with a writable location. The CLI never redirects a release silently. To open the desktop app with a selected project and output location, use the following command.
+
+~~~powershell
+.\james.cmd gui D:\Projects\FirstApp --out D:\JamesReleases
+~~~
+
+The Java analysis and compilation step runs in a temporary JDK process that exits before packaging. This releases classpath JAR handles on Windows. If a different process briefly holds a file, cleanup retries and continues removing other temporary files. A persistent cleanup warning is labeled separately from a failed build. Only use an APK that completed verification.
 
 ## New in 1.1
 

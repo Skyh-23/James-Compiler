@@ -78,6 +78,8 @@ if($Test) {
     Invoke-JamesTool $java @('-cp',"$tests;$lib\james.jar",'james.IntegrityTest')
     Invoke-JamesTool $java @('-Djava.awt.headless=true','-cp',"$tests;$lib\james.jar",'james.StudioFlow')
     Invoke-JamesTool $java @('-cp',"$tests;$lib\james.jar",'james.ImportTest')
+    Invoke-JamesTool $javac @('--release','17','-encoding','UTF-8','-cp',"$lib\james.jar",'-d',$tests,"$src\test\OutputRecoveryTest.java")
+    Invoke-JamesTool $java @('-cp',"$tests;$lib\james.jar",'james.OutputRecoveryTest')
     Invoke-JamesTool $javac @('--release','17','-encoding','UTF-8','-cp',"$lib\james.jar;$bc;$flat",'-d',$tests,"$src\resources\runtime\SealedLong.java","$src\test\JmsTest.java","$src\test\SealedLongTest.java","$src\test\JmsBuildTest.java")
     Invoke-JamesTool $java @('-Djava.awt.headless=true','-cp',"$tests;$lib\james.jar",'james.JmsTest')
     Invoke-JamesTool $java @('-jar',"$lib\james.jar",'jms','compile',"$src\resources\templates\Test.jrule","$build\Test.jms")

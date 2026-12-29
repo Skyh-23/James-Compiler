@@ -14,6 +14,53 @@ import static james.Tools.*;
 /** Type-aware source transformation in a disposable copy. No bytecode injection into finished APKs. */
 final class JavaCompilerStep {
     record Edit(int start,int end,String replacement){}
+    /**
+     * In a long-running Windows desktop process javac can retain open JAR mappings.
+     * Use a short-lived JDK process for source analysis and compilation. This process
+     * receives source paths and classpath only. It never receives the signing password.
+     */
+    static void isolated(List<Path> sources,List<Path> cp,Path out,Runner run,Path rewriteRoot,boolean mustAdapt)throws Exception{
+        Path stage=out.getParent();
+        Path task=Files.createTempFile(stage,"java-input-",".bin");
+        try{
+            try(DataOutputStream data=new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(task)))){
+                data.writeUTF(out.toAbsolutePath().toString());
+                data.writeUTF(rewriteRoot==null?"":rewriteRoot.toAbsolutePath().toString());
+                data.writeBoolean(mustAdapt);
+                for(List<Path> items:List.of(sources,cp)){
+                    data.writeInt(items.size());
+                    for(Path file:items)data.writeUTF(file.toAbsolutePath().toString());
+                }
+            }
+            Path compiler=Path.of(JavaCompilerStep.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            run.run(stage,javaTool("java"),"-Xmx1024m","-Dfile.encoding=UTF-8","-Dstdout.encoding=UTF-8","-Dstderr.encoding=UTF-8",
+                "-cp",compiler,JavaCompilerStep.class.getName(),task);
+        }finally{Files.deleteIfExists(task);}
+    }
+    private static List<Path> paths(DataInputStream data)throws IOException{
+        int count=data.readInt();check(count>=0&&count<=1_000_000,"Invalid Java input count.");
+        List<Path> files=new ArrayList<>();
+        for(int i=0;i<count;i++)files.add(Path.of(data.readUTF()));
+        return files;
+    }
+    public static void main(String[] args){
+        try{
+            check(args.length==1,"Missing Java build input.");
+            Runner run=new Runner(System.out::println);
+            Path out;String root;boolean mustAdapt;List<Path> sources,cp;
+            try(DataInputStream data=new DataInputStream(new BufferedInputStream(Files.newInputStream(Path.of(args[0]))))){
+                out=Path.of(data.readUTF());root=data.readUTF();mustAdapt=data.readBoolean();
+                sources=paths(data);cp=paths(data);
+            }
+            if(!root.isEmpty()){
+                int n=rewrite(sources,cp,out,Path.of(root),run);
+                run.say("Recompiled "+n+" Java AssetManager call sites for authenticated reads");
+                check(n>0||!mustAdapt,"No supported Java AssetManager reads found. Move protected files to jamesAssets and read them with JamesAssets.");
+            }
+            run.say("Compiling "+sources.size()+" Java source files");
+            compile(sources,cp,out,run);
+        }catch(Exception ex){System.err.println("Java build failed. "+msg(ex));System.exit(1);}
+    }
     private static List<String> flags(List<Path> classpath,Path out){
         return List.of("-encoding","UTF-8","-source","8","-target","8","-proc:none","-Xlint:-options","-g:source,lines",
             "-classpath",classpath.stream().map(Path::toString).collect(Collectors.joining(File.pathSeparator)),"-d",out.toString());

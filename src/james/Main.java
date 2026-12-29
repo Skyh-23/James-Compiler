@@ -12,6 +12,7 @@ public final class Main {
         James Compiler 1.1   |   Android release compiler and game-rule VM
 
           james                                 Open the desktop application
+          james gui PROJECT [--out DIR]         Open a project and preselect its output folder
           james doctor [--sdk SDK]              Check the compiler toolchain
           james new DIR --template TYPE         Create a starter project
           james keygen KEY.p12                  Generate a password, signing key and access hash
@@ -152,6 +153,10 @@ public final class Main {
         switch(args.get(0)){
             case "help","-h" -> System.out.print(HELP);
             case "version" -> System.out.println("James Compiler "+VERSION);
+            case "gui" -> {
+                validate(2,"out");
+                Studio.launch(argument(1),path("out"));
+            }
             case "jms" -> jms();
             case "new" -> {
                 validate(2,"template");

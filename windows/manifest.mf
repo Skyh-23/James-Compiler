@@ -2,5 +2,5 @@ Manifest-Version: 1.0
 Main-Class: james.Main
 Class-Path: bcprov-jdk18on-1.87.jar flatlaf-3.8.jar
 Implementation-Title: James Compiler
-Implementation-Version: 1.1.0
+Implementation-Version: 1.1.1
 

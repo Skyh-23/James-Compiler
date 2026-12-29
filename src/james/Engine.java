@@ -13,6 +13,7 @@ final class Engine {
     record Result(Path apk,Path report,Sealer.Verified details,String accessHash){}
     final Request options;
     final Runner run;
+    private final ReleaseOutput.Recovery recovery;
     Project project;
     Sdk sdk;
     Identity identity;
@@ -20,8 +21,12 @@ final class Engine {
     Map<String,RuleCompiler.Bundle> modules=Map.of();
     Path tmp,copy,module,main,pqJar,mapping,nativeSymbols;
     int minApi;
-    Engine(Request options,Runner run){this.options=options;this.run=run;}
+    Engine(Request options,Runner run){this(options,run,null);}
+    Engine(Request options,Runner run,ReleaseOutput.Recovery recovery){
+        this.options=options;this.run=run;this.recovery=recovery;
+    }
     Result build(char[] password)throws Exception {
+        Path deliver=null;
         try{
             run.active();
             project=new Project(options.project(),options.backend(),options.allAssets());
@@ -31,10 +36,11 @@ final class Engine {
             run.say("Access hash matched  /  "+identity.hash().substring(0,16));
             sdk=new Sdk(options.sdk(),project.number("compileSdk",0,0,100),project.get("buildTools",""));
             sdk.configure(run);
-            Path out=options.out()!=null?options.out():project.root.resolve("james-out");
-            check(!out.normalize().startsWith(project.main) && !out.normalize().startsWith(project.managed()) && !out.normalize().startsWith(project.assets()) && !out.normalize().startsWith(project.rules()),"Choose an output folder outside source and asset directories.");
             check(!options.key().toRealPath().startsWith(project.root),"Move the private signing key outside the source project before compiling.");
             if(options.contentKey()!=null)check(!options.contentKey().toRealPath().startsWith(project.root),"Keep the external content key outside the source project.");
+            deliver=ReleaseOutput.reserve(project,options.out(),run,recovery);
+            Path out=deliver.getParent();
+            run.active();
             run.say("Preparing a private build copy  /  "+project.describe());
             tmp=Files.createTempDirectory("james-tmp-").toRealPath();
             copy=dir(tmp.resolve("project"));
@@ -55,7 +61,7 @@ final class Engine {
                 Files.copy(project.main.resolve("AndroidManifest.xml"),main.resolve("AndroidManifest.xml"));
                 if(Files.isDirectory(project.module.resolve("libs")))copyTree(project.module.resolve("libs"),module.resolve("libs"),false,null);
             }else{
-                Set<Path> skip=new HashSet<>(List.of(out,project.managed(),project.rules()));
+                Set<Path> skip=new HashSet<>(List.of(out,deliver,project.managed(),project.rules()));
                 if(project.allAssets)skip.add(project.assets());
                 copyTreeExcept(project.root,copy,true,skip);
             }
@@ -83,8 +89,6 @@ final class Engine {
             run.active();
             String stamp=DateTimeFormatter.ofPattern("uuuuMMdd-HHmmss").format(LocalDateTime.now());
             String unique=project.name+"-"+stamp+"-"+HEX.formatHex(random(3));
-            dir(out);
-            Path deliver=Files.createTempDirectory(out,"james-tmp-");
             try{
                 String file=project.name+".apk";
                 Path apk=deliver.resolve(file);
@@ -96,14 +100,20 @@ final class Engine {
                 if(nativeSymbols!=null)copyTree(nativeSymbols,deliver.resolve("private/symbols"),false,null);
                 write(deliver.resolve("verification.json"),report(v,file));
                 write(deliver.resolve("SHA256SUMS.txt"),v.sha256()+"  "+file+"\n");
+                run.active();
                 Path release=out.resolve(unique);
                 Files.move(deliver,release);
+                deliver=null;
                 run.say("Verified  /  APK v2 + v3  /  ML-DSA-65  /  "+v.entries()+" entries");
                 run.say("Release saved to "+release);
                 return new Result(release.resolve(file),release.resolve("verification.json"),v,identity.hash());
-            }finally{cleanup(deliver,ignored->{});}
+            }catch(FileSystemException failure){
+                throw new IOException("Could not finish the release in "+out+". "+ReleaseOutput.description(failure)+
+                    "\nCheck free space and folder permissions, then choose a writable output folder.",failure);
+            }
         }finally{
             if(vault!=null)vault.destroy();
+            cleanup(deliver,run.log);
             cleanup(tmp,run.log);
         }
     }

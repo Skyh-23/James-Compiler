@@ -1,3 +1,5 @@
+b85b038aab48da1cda53b97df14cd65b667148788cfbd5e5e9e0887077c6a555  James-Compiler-1.1.1-Windows.zip
+4500d4664e3b2fe5145974a75a27ff399030351ee923d9b3fe4754b7f20cebc7  James-Compiler-1.1.1-Source.zip
 7c938cf5fbe2c2458e5227b24488cdc71d7e349f6e9b093877410aad37a24533  James-Compiler-1.1.0-Windows.zip
 29d7a7d5cddb5d76ebba4544397ddb1d1e980cd058fe860a98c07e4c83533a79  James-Compiler-1.1.0-Source.zip
 e95db5920fa1f9ef21f3de6687cc50cd41a96feef80758f3c2342c8a2bf57721  James-Compiler-1.0.0-Windows.zip

@@ -27,13 +27,8 @@ final class AndroidSdk {
         Path javaDir=main.resolve("java");
         List<Path> sources=new ArrayList<>(files(javaDir,".java"));sources.addAll(files(generated,".java"));
         Path classes=dir(stage.resolve("classes"));
-        if(e.project.allAssets){
-            int n=JavaCompilerStep.rewrite(sources,cp,classes,javaDir,run);
-            run.say("Recompiled "+n+" Java AssetManager call sites for authenticated reads");
-            check(n>0||files(e.project.assets(),"").isEmpty(),"No supported Java AssetManager reads found. Move protected files to jamesAssets and read them with JamesAssets.");
-        }
-        run.say("Compiling "+sources.size()+" Java source files");
-        JavaCompilerStep.compile(sources,cp,classes,run);
+        JavaCompilerStep.isolated(sources,cp,classes,run,e.project.allAssets?javaDir:null,
+            e.project.allAssets&&!files(e.project.assets(),"").isEmpty());
         Path classJar=stage.resolve("program.jar");jar(classes,classJar);
         Path nativeDir=dir(stage.resolve("native"));
         if(Files.isDirectory(main.resolve("jniLibs")))copyTree(main.resolve("jniLibs"),nativeDir,false,null);

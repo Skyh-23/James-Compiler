@@ -130,7 +130,7 @@ final class Adapters {
         if(!Files.exists(mf))write(mf,"<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"><application/></manifest>");
         Manifests.inject(mf,p.kind,e.sdk.api);
         Path classes=dir(e.tmp.resolve("runtime-classes"));
-        JavaCompilerStep.compile(files(e.tmp.resolve("runtime-java"),".java"),List.of(e.sdk.jar,e.pqJar),classes,run);
+        JavaCompilerStep.isolated(files(e.tmp.resolve("runtime-java"),".java"),List.of(e.sdk.jar,e.pqJar),classes,run,null,false);
         Path extra=dir(base.resolve("JamesGenerated"));
         jar(classes,extra.resolve("runtime.jar"));
         Files.copy(e.pqJar,extra.resolve("pqc.jar"));

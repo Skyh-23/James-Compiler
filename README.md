@@ -2,7 +2,7 @@
 
 Windows desktop app and CLI for building signed Android APKs from trusted source projects. James uses the Android SDK, NDK, Gradle and .NET Android toolchains. James VM and sealed balances are included.
 
-[**Download Windows v1.1.0**](https://github.com/Skyh-23/James-Compiler/releases/download/v1.1.0/James-Compiler-1.1.0-Windows.zip) · [Offline source](https://github.com/Skyh-23/James-Compiler/releases/download/v1.1.0/James-Compiler-1.1.0-Source.zip) · [All releases](https://github.com/Skyh-23/James-Compiler/releases) · [Release notes](CHANGELOG.md)
+[**Download Windows v1.1.1**](https://github.com/Skyh-23/James-Compiler/releases/download/v1.1.1/James-Compiler-1.1.1-Windows.zip) · [Offline source](https://github.com/Skyh-23/James-Compiler/releases/download/v1.1.1/James-Compiler-1.1.1-Source.zip) · [All releases](https://github.com/Skyh-23/James-Compiler/releases) · [Release notes](CHANGELOG.md)
 
 ## Get started
 
@@ -64,7 +64,7 @@ The repository and the labeled source ZIP contain the compiler sources, template
 .\build.ps1 -Jdk $env:JAVA_HOME -Sdk $env:ANDROID_HOME -Offline -Test
 ```
 
-The build produces **build/James Compiler**. The repository also includes the matching prebuilt Windows files at the root. The original versioned packages and checksums are on the [releases page](https://github.com/Skyh-23/James-Compiler/releases/tag/v1.1.0).
+The build produces **build/James Compiler**. The repository also includes the matching prebuilt Windows files at the root. The original versioned packages and checksums are on the [releases page](https://github.com/Skyh-23/James-Compiler/releases/tag/v1.1.1).
 
 ## Documentation
 

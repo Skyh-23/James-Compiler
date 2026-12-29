@@ -1,6 +1,12 @@
 # Verification record
 
-James Compiler 1.1.0 was built and tested on Windows using new sample projects. The original game and its signing key were not used as build inputs. No test APK was installed on a personal phone.
+James Compiler 1.1.1 was built and tested on Windows. The test suite uses disposable signing profiles. No test APK was installed on a personal phone.
+
+## Output and temporary files in 1.1.1
+
+Thirteen additional checks cover a file used as an invalid directory, early failure, cancellation, a different output destination, preservation of a pinned signing identity, publication only after verification and cleanup after successful and failed Java compilation. A desktop test selected the suggested output location and verified a 35-asset build after one unlock.
+
+The prior Android device checks below cover the 1.1 runtime. The 1.1.1 patch changes desktop build behavior and retains that runtime.
 
 ## James VM 1.1
 
