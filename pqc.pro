@@ -1,0 +1,9 @@
+-keep class io.james.runtime.PqVerifier { public *; }
+-repackageclasses io.james.runtime.pqc
+-dontwarn javax.naming.**
+-dontwarn javax.naming.directory.**
+-dontwarn javax.naming.ldap.**
+-dontwarn javax.net.**
+-dontwarn java.lang.management.**
+-dontwarn org.bouncycastle.jce.provider.**
+-dontwarn javax.security.auth.x500.**

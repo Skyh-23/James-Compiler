@@ -1,0 +1,22 @@
+/build/
+/dist/
+*.p12
+*.jks
+*.keystore
+*.jameskey
+*.key
+/releases/
+
+# Keep release credentials and local build outputs out of version control.
+*.pfx
+*.pem
+*.dpapi
+.env
+.env.*
+local.properties
+**/james-out/
+**/private/
+.gradle/
+.idea/
+.vs/
+*.idsig

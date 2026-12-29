@@ -1,0 +1,4 @@
+e95db5920fa1f9ef21f3de6687cc50cd41a96feef80758f3c2342c8a2bf57721  James-Compiler-1.0.0-Windows.zip
+0008f79ed41fe7c682d4750187c4e76f3a7b5a5ba01bac98276ad0250d390ee2  James-Compiler-1.0.0-Source.zip
+df96a3b4f71a94bfa7f9ef546716259f47f39a21703ec01f41dce34ebd673bea  JamesJava.apk
+d9715270758f786245c5a2fe87248d30b4ad7acf8c741bc43e7484adaa13e032  Release-Notes.md

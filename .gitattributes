@@ -1,0 +1,6 @@
+* -text
+*.jar binary
+*.apk binary
+*.exe binary
+*.png binary
+*.jms binary
