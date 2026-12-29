@@ -66,6 +66,17 @@ The repository and the labeled source ZIP contain the compiler sources, template
 
 The build produces **build/James Compiler**. The repository also includes the matching prebuilt Windows files at the root. The original versioned packages and checksums are on the [releases page](https://github.com/Skyh-23/James-Compiler/releases/tag/v1.1.1).
 
+## Browse the code
+
+| Component | Source |
+| --- | --- |
+| Windows launcher, editor and CLI | [Launcher.cs](windows/Launcher.cs) · [Studio.java](src/james/Studio.java) · [Main.java](src/james/Main.java) |
+| Android build and signing | [Engine.java](src/james/Engine.java) · [Build adapters](src/james/Adapters.java) · [Sealer.java](src/james/Sealer.java) |
+| Game rules | [Compiler](src/james/RuleCompiler.java) · [Interpreter](resources/runtime/JmsProgram.java) · [Android API](resources/runtime/JamesVM.java) |
+| Android protections | [Runtime](resources/runtime/) · [Asset handling](resources/runtime/JamesAssets.java) · [Protected balances](resources/runtime/SealedLong.java) |
+| Language integration | [C and C++](resources/james_runtime.h) · [C#](resources/JamesRuntime.cs) · [Gradle plugin](gradle-plugin/) |
+| Examples and tests | [Templates](resources/templates/) · [Wallet code](VM%20Example/Wallet%20Project/app/src/main/java/dev/james/example/jms/) · [Developer checks](test/README.md) |
+
 ## Documentation
 
 [Quick start](QUICKSTART.md) · [Full guide](GUIDE.md) · [Tests](TESTS.md) · [Security](SECURITY.md) · [Third-party software](THIRD-PARTY.md)
